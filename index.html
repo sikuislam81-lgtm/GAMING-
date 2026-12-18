@@ -46,6 +46,7 @@ button:disabled{background:#444}
 
 <div id="page-home" class="page">
 <div class="card"><h2 id="welcome"></h2><p id="balance"></p></div>
+  <img id="sliderImg" style="width:100%;height:160px;object-fit:cover;border-radius:16px;margin-top:14px;display:none">
 <h3 style="margin-top:24px">🏆 Tournament</h3>
 <div id="tournaments"><p>লোড হচ্ছে...</p></div>
 </div>
@@ -97,6 +98,8 @@ button:disabled{background:#444}
 <input id="tTime" placeholder="সময়, যেমন: আজ রাত ৯টা">
   <input type="file" id="tBanner" accept="image/*">
 <button onclick="createTournament()">Tournament তৈরি করো</button>
+  <textarea id="bannerLinks" placeholder="স্লাইডার ব্যানার লিংক (প্রতি লাইনে একটা)" style="width:100%;height:90px;margin-top:10px;padding:12px;border-radius:12px;box-sizing:border-box"></textarea>
+<button onclick="saveBanners()" class="gray">ব্যানার সেভ করো</button>
 </div>
 </div>
 
@@ -136,6 +139,10 @@ const db = firebase.firestore();
 const ADMIN_PHONE = "01570252265";
 const MIN_WITHDRAW = 50;
 let isSignup = false, currentUser = null, currentData = null;
+  let bannerArr=[],bannerIdx=0;
+async function saveBanners(){const arr=document.getElementById('bannerLinks').value.split('\n').map(s=>s.trim()).filter(Boolean);await db.collection('settings').doc('banners').set({links:arr});alert('ব্যানার সেভ হয়েছে ✅');}
+db.collection('settings').doc('banners').onSnapshot(d=>{bannerArr=d.exists?(d.data().links||[]):[];document.getElementById('bannerLinks').value=bannerArr.join('\n');const img=document.getElementById('sliderImg');if(bannerArr.length){img.src=bannerArr[0];img.style.display='block';}else img.style.display='none';});
+setInterval(()=>{if(bannerArr.length>1){bannerIdx=(bannerIdx+1)%bannerArr.length;document.getElementById('sliderImg').src=bannerArr[bannerIdx];}},3000);
 
 function showPage(page){
   ['home','matches','wallet','admin','profile'].forEach(p => {
