@@ -309,7 +309,9 @@ async function declareWinner(bookingId, userId, tournamentId, prize){
   showMsg("Winner ঘোষণা হয়ে গেছে 🏆");
   setTimeout(() => location.reload(), 1000);
 }
-
+let editingId = null;
+let oldBanner = '';
+let allT = {};
 async function createTournament(){
   const title = document.getElementById('tTitle').value.trim();
   const game = document.getElementById('tGame').value.trim();
@@ -335,12 +337,18 @@ if(bFile){
 }
   if(!title || !game || !fee || !prize || !slot || !time){ showMsg("Tournament-এর সব ঘর পূরণ করো"); return; }
   try{
-    await db.collection('tournaments').add({
-      title:title, game:game, entryFee:fee, prize:prize, totalSlot:slot,
-      joined:0, time:time, banner:banner, status:'open',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    showMsg("Tournament তৈরি হয়ে গেছে ✅"); loadTournaments();
+    const data = {title:title, game:game, entryFee:fee, prize:prize, totalSlot:slot, time:time, banner:banner || oldBanner};
+if(editingId){
+  await db.collection('tournaments').doc(editingId).update(data);
+  editingId = null; oldBanner = '';
+  showMsg("Tournament Edit হয়ে গেছে ✅");
+}else{
+  data.joined = 0; data.status = 'open';
+  data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+  await db.collection('tournaments').add(data);
+  showMsg("Tournament তৈরি হয়ে গেছে ✅");
+}
+loadTournaments();
   }catch(e){ showMsg("হয়নি: " + e.message); }
 }
 async function deleteTournament(id){
@@ -348,7 +356,20 @@ async function deleteTournament(id){
   await db.collection('tournaments').doc(id).delete();
   loadTournaments();
 }
-
+function editTournament(id){
+  const t = allT[id];
+  if(!t) return;
+  editingId = id;
+  oldBanner = t.banner || '';
+  document.getElementById('tTitle').value = t.title;
+  document.getElementById('tGame').value = t.game;
+  document.getElementById('tFee').value = t.entryFee;
+  document.getElementById('tPrize').value = t.prize;
+  document.getElementById('tSlot').value = t.totalSlot;
+  document.getElementById('tTime').value = t.time;
+  window.scrollTo(0,0);
+  showMsg("Edit মোড চালু: বদলে নিচের বোতামে চাপ দাও");
+}
 async function saveRoom(id){
   const roomId = document.getElementById('room-' + id).value.trim();
   const roomPass = document.getElementById('pass-' + id).value.trim();
@@ -368,6 +389,7 @@ async function loadTournaments(){
   box.innerHTML = "";
   snap.forEach(doc => {
     const t = doc.data();
+    allT[doc.id] = t;
     const full = t.joined >= t.totalSlot;
     const finished = t.status === 'finished';
     const booked = myBooked.includes(doc.id);
@@ -379,7 +401,9 @@ async function loadTournaments(){
       ${booked && !t.roomId ? `<p style="color:#ffb74d">✅ Slot বুক আছে। Room ID ম্যাচের আগে এখানে আসবে</p>` : ''}
       <button ${full || finished || booked ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${finished ? 'শেষ হয়ে গেছে' : booked ? '✅ বুক করা আছে' : full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
       ${currentData.role === 'admin' ? `<input id="room-${doc.id}" placeholder="Room ID" value="${t.roomId || ''}"><input id="pass-${doc.id}" placeholder="Room Password" value="${t.roomPass || ''}"><button class="green" onclick="saveRoom('${doc.id}')">🔑 Room ID বসাও</button><button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
-    </div>`;
+    
+    ${currentData.role === 'admin' ? `<button onclick="editTournament('${doc.id}')">✏️ Edit করো</button>` : ''}
+    
   });
 }
 
