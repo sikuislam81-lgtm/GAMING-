@@ -503,6 +503,15 @@ function showWallet(which){
 }
 function logout(){ auth.signOut(); location.reload(); }
 </script>
+  <style>
+#depPage button{color:#000;background:#e8e8e8;border:2px solid #bbb;font-weight:bold}
+#depPage button.sel{background:#e2136e;color:#fff;border-color:#e2136e}
+#depPage .bigbtn{background:#e2136e;color:#fff;border:none}
+#depPage input{color:#000;background:#fff;border:2px solid #999}
+#depPage .mode{background:#fff;border:2px solid #ccc}
+#depPage #modeBkash.sel{border-color:#e2136e;background:#fff0f6}
+#depPage #modeNagad.sel{border-color:#f6921e;background:#fff4e6}
+  </style>
 <div class="depPage" id="depPage">
   <div class="head"><span onclick="closeDep()" style="cursor:pointer">‹</span><span id="depTitle">জমা দিন</span></div>
 
@@ -510,8 +519,8 @@ function logout(){ auth.signOut(); location.reload(); }
     <div class="box">
       <div class="lbl">আমানতের মোড</div>
       <div class="modes">
-        <div class="mode sel" id="modeBkash" onclick="selMode('bKash')"><span style="font-size:26px">🩷</span><b>Send Money</b><span>bKash</span></div>
-        <div class="mode" id="modeNagad" onclick="selMode('Nagad')"><span style="font-size:26px">🧡</span><b>Send Money</b><span>Nagad</span></div>
+        <div class="mode sel" id="modeBkash" onclick="selMode('bKash')"><span style="color:#e2136e;font-size:24px;font-weight:900;font-style:italic">bKash</span></div>
+        <div class="mode" id="modeNagad" onclick="selMode('Nagad')"><span style="color:#ee4023;font-size:24px;font-weight:900">নগদ Nagad</span></div>
       </div>
       <div class="lbl">জমা পরিমাণ</div>
       <input id="depAmount" type="number" placeholder="৳ পরিমাণ লিখুন">
