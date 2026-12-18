@@ -54,10 +54,15 @@ button:disabled{background:#444}
 
 <div id="page-wallet" class="page hide">
 <div class="card"><h3>💰 আমার Balance</h3><p id="balance2"></p></div>
-<div class="card">
+  <div style="display:flex;gap:10px;margin-top:14px">
+<button onclick="showWallet('deposit')">💰 Deposit</button>
+<button onclick="showWallet('withdraw')">🏧 Withdraw</button>
+</div>
+<div class="card hide" id="depositBox">
 <h3>💰 Add Money</h3>
 <p>নিচের নম্বরে <b>bKash</b> বা <b>Nagad</b>-এ টাকা পাঠাও:</p>
 <p style="font-size:22px;color:#b388ff"><b>01832953607</b></p>
+  <button class="gray" onclick="copyNumber()">📋 নম্বর Copy করো</button>
 <p>টাকা পাঠানোর পর Amount আর TrxID এখানে দাও। Admin যাচাই করে Balance-এ যোগ করে দেবে।</p>
 <select id="payMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
 <input id="payAmount" type="number" placeholder="কত টাকা পাঠিয়েছো, যেমন: 100">
@@ -65,7 +70,7 @@ button:disabled{background:#444}
 <input id="payTrx" placeholder="TrxID, যেমন: ABC123XYZ">
 <button onclick="addMoney()">Add Money আবেদন পাঠাও</button>
 </div>
-<div class="card">
+<div class="card hide" id="withdrawBox">
 <h3>🏧 Prize Withdraw</h3>
 <p>Prize Balance থেকে কমপক্ষে <b>৳50</b> তোলা যাবে।</p>
 <select id="wdMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
@@ -395,6 +400,14 @@ async function loadMyMatches(){
     </div>`;
   }
   if(!box.innerHTML) box.innerHTML = "<p>তুমি এখনো কোনো Tournament-এ Slot বুক করোনি</p>";
+}
+  function copyNumber(){
+  navigator.clipboard.writeText("01832953607");
+  showMsg("নম্বর Copy হয়ে গেছে ✅");
+}
+function showWallet(which){
+  document.getElementById('depositBox').classList.toggle('hide', which !== 'deposit');
+  document.getElementById('withdrawBox').classList.toggle('hide', which !== 'withdraw');
 }
 function logout(){ auth.signOut(); location.reload(); }
 </script>
