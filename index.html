@@ -546,7 +546,7 @@ var PAY_NUMBERS={bKash:'01832953607,Nagad:'01832953607'};
     document.querySelectorAll('#amtBtns button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
   document.getElementById('amtBtns').appendChild(b);
 });
-function openDep(){document.getElementById('depPage').style.display='block';}
+function openDep(){alert('ok');document.getElementById('depPage').style.display='block';document.getElementById('depStep1').style.display='block';document.getElementById('depStep2').style.display='none';}
 function closeDep(){document.getElementById('depPage').style.display='none';clearInterval(depInt);}
 function selMode(m){depMode=m;
   document.getElementById('modeBkash').classList.toggle('sel',m=='bKash');
