@@ -396,6 +396,7 @@ async function loadTournaments(){
     box.innerHTML += `<div class="card">${t.banner ? `<img class="banner" src="${t.banner}">` : ''}<span class="badge">${t.game}</span>
       <h3>${t.title}</h3><p>🕘 সময়: ${t.time}</p>
       <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
+      <p class="cd" data-time="${t.time}" style="color:#facc15;font-weight:bold;margin:4px 0"></p>
       <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
       <div style="background:#333;border-radius:10px;height:10px;overflow:hidden;margin:6px 0"><div style="background:#4ade80;height:100%;width:${Math.min(100,(t.joined/t.totalSlot)*100)}%"></div></div>
       ${booked && t.roomId ? `<p style="color:#4ade80">🔑 Room ID: <b>${t.roomId}</b> | Password: <b>${t.roomPass || 'নেই'}</b></p>` : ''}
@@ -406,6 +407,22 @@ async function loadTournaments(){
     </div>`;
   });
 }
+  setInterval(()=>{
+document.querySelectorAll('.cd').forEach(el=>{
+const m = el.dataset.time.match(/(\d+):(\d+)\s*(AM|PM)/i);
+if(!m) return;
+let h = +m[1] % 12;
+if(/pm/i.test(m[3])) h += 12;
+const target = new Date();
+target.setHours(h, +m[2], 0, 0);
+if(target < new Date()) target.setDate(target.getDate()+1);
+let s = Math.floor((target - new Date())/1000);
+const hh = String(Math.floor(s/3600)).padStart(2,'0');
+const mm = String(Math.floor(s%3600/60)).padStart(2,'0');
+const ss = String(s%60).padStart(2,'0');
+el.textContent = `⏳ শুরু হতে বাকি ${hh}:${mm}:${ss}`;
+});
+},1000);
 
 async function book(tournamentId, fee){
   if(currentData.depositBalance < fee){ showMsg("Deposit Balance-এ টাকা নেই, আগে Add Money করো"); return; }
