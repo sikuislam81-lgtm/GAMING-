@@ -400,10 +400,8 @@ async function loadTournaments(){
       ${booked && t.roomId ? `<p style="color:#4ade80">🔑 Room ID: <b>${t.roomId}</b> | Password: <b>${t.roomPass || 'নেই'}</b></p>` : ''}
       ${booked && !t.roomId ? `<p style="color:#ffb74d">✅ Slot বুক আছে। Room ID ম্যাচের আগে এখানে আসবে</p>` : ''}
       <button ${full || finished || booked ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${finished ? 'শেষ হয়ে গেছে' : booked ? '✅ বুক করা আছে' : full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
-      ${currentData.role === 'admin' ? `<input id="room-${doc.id}" placeholder="Room ID" value="${t.roomId || ''}"><input id="pass-${doc.id}" placeholder="Room Password" value="${t.roomPass || ''}"><button class="green" onclick="saveRoom('${doc.id}')">🔑 Room ID বসাও</button><button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
-    
-    ${currentData.role === 'admin' ? `<button onclick="editTournament('${doc.id}')">✏️ Edit করো</button>` : ''}
-    
+      ${currentData.role === 'admin' ? `<input id="room-${doc.id}" placeholder="Room ID" value="${t.roomId || ''}"><input id="pass-${doc.id}" placeholder="Room Password" value="${t.roomPass || ''}"><button class="green" onclick="saveRoom('${doc.id}')">🔑 Room ID বসাও</button><button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}  
+    ${currentData.role === 'admin' ? `<button onclick="editTournament('${doc.id}')">✏️ Edit করো</button>` : ''}   
   });
 }
 
