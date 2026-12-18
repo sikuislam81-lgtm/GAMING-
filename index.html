@@ -21,7 +21,7 @@ button:disabled{background:#444}
 .badge{display:inline-block;background:#7c3aed;padding:3px 10px;border-radius:20px;font-size:13px}
 #nav{position:fixed;bottom:0;left:0;right:0;background:#1e0f3d;border-top:1px solid #5e35b1;display:flex;justify-content:center;z-index:10}
 #navInner{width:100%;max-width:420px;display:flex}
-#nav button{flex:1;background:none;border-radius:0;margin:0;padding:12px 2px;font-size:13px;color:#cfc4e8}
+#nav button{flex:1;background:none;border-radius:0;margin:0;padding:12px 2px;font-size:12px;color:#cfc4e8}
 #nav button.active{color:#b388ff}
 </style>
 </head>
@@ -45,6 +45,11 @@ button:disabled{background:#444}
 <div class="card"><h2 id="welcome"></h2><p id="balance"></p></div>
 <h3 style="margin-top:24px">🏆 Tournament</h3>
 <div id="tournaments"><p>লোড হচ্ছে...</p></div>
+</div>
+
+<div id="page-matches" class="page hide">
+<h3>🎮 আমার ম্যাচ</h3>
+<div id="myMatches"><p>লোড হচ্ছে...</p></div>
 </div>
 
 <div id="page-wallet" class="page hide">
@@ -97,6 +102,7 @@ button:disabled{background:#444}
 
 <div id="nav" class="hide"><div id="navInner">
 <button id="nav-home" class="active" onclick="showPage('home')">🏠<br>Home</button>
+<button id="nav-matches" onclick="showPage('matches')">🎮<br>আমার ম্যাচ</button>
 <button id="nav-wallet" onclick="showPage('wallet')">💰<br>Wallet</button>
 <button id="nav-admin" class="hide" onclick="showPage('admin')">👑<br>Admin</button>
 <button id="nav-profile" onclick="showPage('profile')">👤<br>Profile</button>
@@ -123,10 +129,11 @@ const MIN_WITHDRAW = 50;
 let isSignup = false, currentUser = null, currentData = null;
 
 function showPage(page){
-  ['home','wallet','admin','profile'].forEach(p => {
+  ['home','matches','wallet','admin','profile'].forEach(p => {
     document.getElementById('page-' + p).classList.toggle('hide', p !== page);
     document.getElementById('nav-' + p).classList.toggle('active', p === page);
   });
+  if(page === 'matches') loadMyMatches();
   window.scrollTo(0,0);
 }
 function switchMode(){
@@ -351,7 +358,7 @@ async function loadTournaments(){
       ${currentData.role === 'admin' ? `<input id="room-${doc.id}" placeholder="Room ID" value="${t.roomId || ''}"><input id="pass-${doc.id}" placeholder="Room Password" value="${t.roomPass || ''}"><button class="green" onclick="saveRoom('${doc.id}')">🔑 Room ID বসাও</button><button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
     </div>`;
   });
-    }
+}
 
 async function book(tournamentId, fee){
   if(currentData.depositBalance < fee){ showMsg("Deposit Balance-এ টাকা নেই, আগে Add Money করো"); return; }
@@ -369,7 +376,26 @@ async function book(tournamentId, fee){
     setTimeout(() => location.reload(), 1200);
   }catch(e){ showMsg("হয়নি: " + e.message); }
 }
+
+async function loadMyMatches(){
+  const box = document.getElementById('myMatches');
+  const snap = await db.collection('bookings').where('userId','==',currentUser.uid).get();
+  if(snap.empty){ box.innerHTML = "<p>তুমি এখনো কোনো Tournament-এ Slot বুক করোনি</p>"; return; }
+  box.innerHTML = "";
+  for(const doc of snap.docs){
+    const b = doc.data();
+    const tDoc = await db.collection('tournaments').doc(b.tournamentId).get();
+    if(!tDoc.exists) continue;
+    const t = tDoc.data();
+    box.innerHTML += `<div class="card"><span class="badge">${t.game}</span>
+      <h3>${t.title}</h3><p>🕘 সময়: ${t.time}</p>
+      <p>🏆 Prize: ৳${t.prize} &nbsp; 👥 Slot: ${t.joined}/${t.totalSlot}</p>
+      ${b.winner ? '<p style="color:#4ade80">🏆 তুমি Winner হয়েছো!</p>' : ''}
+      ${t.roomId ? `<p style="color:#4ade80">🔑 Room ID: <b>${t.roomId}</b> | Password: <b>${t.roomPass || 'নেই'}</b></p>` : '<p style="color:#ffb74d">Room ID ম্যাচের আগে এখানে আসবে</p>'}
+    </div>`;
+  }
+}
 function logout(){ auth.signOut(); location.reload(); }
 </script>
 </body>
-</html>
+  </html>
