@@ -319,8 +319,20 @@ async function deleteTournament(id){
   loadTournaments();
 }
 
+async function saveRoom(id){
+  const roomId = document.getElementById('room-' + id).value.trim();
+  const roomPass = document.getElementById('pass-' + id).value.trim();
+  if(!roomId){ showMsg("Room ID দাও"); return; }
+  await db.collection('tournaments').doc(id).update({ roomId: roomId, roomPass: roomPass });
+  showMsg("Room ID বসে গেছে ✅ যারা Slot বুক করেছে শুধু তারাই দেখবে");
+  loadTournaments();
+}
+
 async function loadTournaments(){
   const box = document.getElementById('tournaments');
+  const mySnap = await db.collection('bookings').where('userId','==',currentUser.uid).get();
+  const myBooked = [];
+  mySnap.forEach(d => myBooked.push(d.data().tournamentId));
   const snap = await db.collection('tournaments').orderBy('createdAt','desc').get();
   if(snap.empty){ box.innerHTML = "<p>এখনো কোনো Tournament নেই</p>"; return; }
   box.innerHTML = "";
@@ -328,15 +340,18 @@ async function loadTournaments(){
     const t = doc.data();
     const full = t.joined >= t.totalSlot;
     const finished = t.status === 'finished';
+    const booked = myBooked.includes(doc.id);
     box.innerHTML += `<div class="card"><span class="badge">${t.game}</span>
       <h3>${t.title}</h3><p>🕘 সময়: ${t.time}</p>
       <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
       <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
-      <button ${full || finished ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${finished ? 'শেষ হয়ে গেছে' : full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
-      ${currentData.role === 'admin' ? `<button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
+      ${booked && t.roomId ? `<p style="color:#4ade80">🔑 Room ID: <b>${t.roomId}</b> | Password: <b>${t.roomPass || 'নেই'}</b></p>` : ''}
+      ${booked && !t.roomId ? `<p style="color:#ffb74d">✅ Slot বুক আছে। Room ID ম্যাচের আগে এখানে আসবে</p>` : ''}
+      <button ${full || finished || booked ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${finished ? 'শেষ হয়ে গেছে' : booked ? '✅ বুক করা আছে' : full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
+      ${currentData.role === 'admin' ? `<input id="room-${doc.id}" placeholder="Room ID" value="${t.roomId || ''}"><input id="pass-${doc.id}" placeholder="Room Password" value="${t.roomPass || ''}"><button class="green" onclick="saveRoom('${doc.id}')">🔑 Room ID বসাও</button><button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
     </div>`;
   });
-}
+    }
 
 async function book(tournamentId, fee){
   if(currentData.depositBalance < fee){ showMsg("Deposit Balance-এ টাকা নেই, আগে Add Money করো"); return; }
