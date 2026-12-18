@@ -394,6 +394,7 @@ async function loadMyMatches(){
       ${t.roomId ? `<p style="color:#4ade80">🔑 Room ID: <b>${t.roomId}</b> | Password: <b>${t.roomPass || 'নেই'}</b></p>` : '<p style="color:#ffb74d">Room ID ম্যাচের আগে এখানে আসবে</p>'}
     </div>`;
   }
+  if(!box.innerHTML) box.innerHTML = "<p>তুমি এখনো কোনো Tournament-এ Slot বুক করোনি</p>";
 }
 function logout(){ auth.signOut(); location.reload(); }
 </script>
