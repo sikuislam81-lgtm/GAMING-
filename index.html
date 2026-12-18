@@ -93,7 +93,7 @@ button:disabled{background:#444}
 <input id="tPrize" type="number" placeholder="Prize, যেমন: 500">
 <input id="tSlot" type="number" placeholder="মোট Slot, যেমন: 48">
 <input id="tTime" placeholder="সময়, যেমন: আজ রাত ৯টা">
-  <input id="tBanner" placeholder="Banner ছবির Link (না দিলেও চলবে)">
+  <input type="file" id="tBanner" accept="image/*">
 <button onclick="createTournament()">Tournament তৈরি করো</button>
 </div>
 </div>
@@ -317,7 +317,22 @@ async function createTournament(){
   const prize = Number(document.getElementById('tPrize').value);
   const slot = Number(document.getElementById('tSlot').value);
   const time = document.getElementById('tTime').value.trim();
-  const banner = document.getElementById('tBanner').value.trim();
+  let banner = '';
+const bFile = document.getElementById('tBanner').files[0];
+if(bFile){
+  banner = await new Promise(res=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const c = document.createElement('canvas');
+      const w = Math.min(800, img.width);
+      c.width = w;
+      c.height = img.height * w / img.width;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',0.7));
+    };
+    img.src = URL.createObjectURL(bFile);
+  });
+}
   if(!title || !game || !fee || !prize || !slot || !time){ showMsg("Tournament-এর সব ঘর পূরণ করো"); return; }
   try{
     await db.collection('tournaments').add({
