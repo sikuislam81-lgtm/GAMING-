@@ -98,7 +98,8 @@ button:disabled{background:#444}
 <input id="tTime" placeholder="সময়, যেমন: আজ রাত ৯টা">
   <input type="file" id="tBanner" accept="image/*">
 <button onclick="createTournament()">Tournament তৈরি করো</button>
-  <textarea id="bannerLinks" placeholder="স্লাইডার ব্যানার লিংক (প্রতি লাইনে একটা)" style="width:100%;height:90px;margin-top:10px;padding:12px;border-radius:12px;box-sizing:border-box"></textarea>
+  <div id="bannerList"></div>
+<button onclick="addBannerRow()" class="gray">➕ আরেকটা ব্যানার যোগ করো</button>
 <button onclick="saveBanners()" class="gray">ব্যানার সেভ করো</button>
 </div>
 </div>
@@ -140,10 +141,10 @@ const ADMIN_PHONE = "01570252265";
 const MIN_WITHDRAW = 50;
 let isSignup = false, currentUser = null, currentData = null;
   let bannerArr=[],bannerIdx=0;
-async function saveBanners(){const arr=document.getElementById('bannerLinks').value.split('\n').map(s=>s.trim()).filter(Boolean);await db.collection('settings').doc('banners').set({links:arr});alert('ব্যানার সেভ হয়েছে ✅');}
-db.collection('settings').doc('banners').onSnapshot(d=>{bannerArr=d.exists?(d.data().links||[]):[];document.getElementById('bannerLinks').value=bannerArr.join('\n');const img=document.getElementById('sliderImg');if(bannerArr.length){img.src=bannerArr[0];img.style.display='block';}else img.style.display='none';});
-setInterval(()=>{if(bannerArr.length>1){bannerIdx=(bannerIdx+1)%bannerArr.length;document.getElementById('sliderImg').src=bannerArr[bannerIdx];}},3000);
-
+function addBannerRow(img='',url=''){const d=document.createElement('div');d.className='bannerRow';d.innerHTML='<input class="bImg" placeholder="ছবির লিংক" value="'+img+'"><input class="bUrl" placeholder="ওয়েবসাইট লিংক (ঐচ্ছিক)" value="'+url+'"><button class="gray" onclick="this.parentElement.remove()">🗑️ এই ব্যানার ডিলিট</button>';document.getElementById('bannerList').appendChild(d);}
+async function saveBanners(){const arr=[...document.querySelectorAll('.bannerRow')].map(r=>({img:r.querySelector('.bImg').value.trim(),url:r.querySelector('.bUrl').value.trim()})).filter(b=>b.img);await db.collection('settings').doc('banners').set({links:arr});alert('ব্যানার সেভ হয়েছে ✅');}
+db.collection('settings').doc('banners').onSnapshot(d=>{bannerArr=(d.exists?(d.data().links||[]):[]).map(b=>typeof b==='string'?{img:b,url:''}:b);document.getElementById('bannerList').innerHTML='';bannerArr.forEach(b=>addBannerRow(b.img,b.url));if(!bannerArr.length)addBannerRow();const img=document.getElementById('sliderImg');if(bannerArr.length){bannerIdx=0;img.src=bannerArr[0].img;img.style.display='block';img.onclick=()=>{if(bannerArr[bannerIdx].url)window.open(bannerArr[bannerIdx].url,'_blank');};}else img.style.display='none';});
+setInterval(()=>{if(bannerArr.length>1){bannerIdx=(bannerIdx+1)%bannerArr.length;document.getElementById('sliderImg').src=bannerArr[bannerIdx].img;}},3000);
 function showPage(page){
   ['home','matches','wallet','admin','profile'].forEach(p => {
     document.getElementById('page-' + p).classList.toggle('hide', p !== page);
