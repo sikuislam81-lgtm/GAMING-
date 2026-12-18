@@ -395,7 +395,7 @@ async function loadTournaments(){
     const booked = myBooked.includes(doc.id);
     box.innerHTML += `<div class="card">${t.banner ? `<img class="banner" src="${t.banner}">` : ''}<span class="badge">${t.game}</span>
       <h3>${t.title}</h3><p>🕘 সময়: ${t.time}</p>
-      <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
+      <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; <span style="color:#facc15;font-size:20px;font-weight:bold">🏆 Prize: ৳${t.prize}</span></p>
       <p class="cd" data-time="${t.time}" style="color:#facc15;font-weight:bold;margin:4px 0"></p>
       <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
       <div style="background:#333;border-radius:10px;height:10px;overflow:hidden;margin:6px 0"><div style="background:#4ade80;height:100%;width:${Math.min(100,(t.joined/t.totalSlot)*100)}%"></div></div>
