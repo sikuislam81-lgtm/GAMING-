@@ -503,7 +503,7 @@ function showWallet(which){
 }
 function logout(){ auth.signOut(); location.reload(); }
 </script>
-<div id="depPage">
+<div class="depPage" id="depPage">
   <div class="head"><span onclick="closeDep()" style="cursor:pointer">‹</span><span id="depTitle">জমা দিন</span></div>
 
   <div id="depStep1">
@@ -525,7 +525,7 @@ function logout(){ auth.signOut(); location.reload(); }
     <div class="warn">⚠️ পরিমাণ কম বা বেশি পাঠালে টাকা ক্রেডিট হবে না। ঠিক এই পরিমাণটাই Send Money করুন।</div>
     <div class="paybanner" id="payBanner">bKash</div>
     <div class="rowline"><div>Wallet No<br><b id="payNumber" style="font-size:19px"></b></div><button class="copy" onclick="copyTxt('payNumber')">কপি</button></div>
-    <div class="rowline"><div>পরিমাণ<br><b id="payAmount" style="font-size:19px"></b></div><button class="copy" onclick="copyTxt('payAmount')">কপি</button></div>
+    <div class="rowline"><div>পরিমাণ<br><b id="depPayAmt" style="font-size:19px"></b></div><button class="copy" onclick="copyTxt('payAmount')">কপি</button></div>
     <div class="box">
       <div class="lbl">ট্রানজেকশন আইডি (TrxID) <span style="color:red">*</span></div>
       <input id="depTrx" placeholder="TrxID লিখুন" style="border:2px solid #e91e63">
@@ -561,7 +561,7 @@ function depNext(){
   var bn=document.getElementById('payBanner');
   bn.textContent=depMode;bn.style.background=depMode=='bKash'?'#e2136e':'#f6921e';
   document.getElementById('payNumber').textContent=PAY_NUMBERS[depMode];
-  document.getElementById('payAmount').textContent='৳'+depAmt;
+  document.getElementById('depPayAmt').textContent='৳'+depAmt;
   var t=480;clearInterval(depInt);
   depInt=setInterval(function(){t--;if(t<0){clearInterval(depInt);closeDep();return;}
     document.getElementById('depTimer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');},1000);
