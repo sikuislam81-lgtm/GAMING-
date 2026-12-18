@@ -47,21 +47,26 @@ button:disabled{background:#444}
 <p>নিচের নম্বরে <b>bKash</b> বা <b>Nagad</b>-এ টাকা পাঠাও:</p>
 <p style="font-size:22px;color:#b388ff"><b>01832953607</b></p>
 <p>টাকা পাঠানোর পর Amount আর TrxID এখানে দাও। Admin যাচাই করে Balance-এ যোগ করে দেবে।</p>
-<select id="payMethod">
-<option value="bKash">bKash</option>
-<option value="Nagad">Nagad</option>
-</select>
+<select id="payMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
 <input id="payAmount" type="number" placeholder="কত টাকা পাঠিয়েছো, যেমন: 100">
 <input id="payFrom" type="tel" placeholder="যে নম্বর থেকে পাঠিয়েছো">
 <input id="payTrx" placeholder="TrxID, যেমন: ABC123XYZ">
 <button onclick="addMoney()">Add Money আবেদন পাঠাও</button>
 </div>
 
-<div id="adminBox" class="hide">
 <div class="card">
-<h3>👑 Admin: Add Money আবেদন</h3>
-<div id="requests"><p>লোড হচ্ছে...</p></div>
+<h3>🏧 Prize Withdraw</h3>
+<p>Prize Balance থেকে কমপক্ষে <b>৳300</b> তোলা যাবে।</p>
+<select id="wdMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
+<input id="wdAmount" type="number" placeholder="কত টাকা তুলবে, যেমন: 300">
+<input id="wdNumber" type="tel" placeholder="যে নম্বরে টাকা নেবে">
+<button onclick="withdraw()">Withdraw আবেদন পাঠাও</button>
 </div>
+
+<div id="adminBox" class="hide">
+<div class="card"><h3>👑 Admin: Add Money আবেদন</h3><div id="requests"><p>লোড হচ্ছে...</p></div></div>
+<div class="card"><h3>👑 Admin: Withdraw আবেদন</h3><div id="wdRequests"><p>লোড হচ্ছে...</p></div></div>
+<div class="card"><h3>👑 Admin: Winner ঘোষণা</h3><div id="participants"><p>লোড হচ্ছে...</p></div></div>
 <div class="card">
 <h3>👑 Admin: নতুন Tournament</h3>
 <input id="tTitle" placeholder="Tournament-এর নাম, যেমন: Solo BR">
@@ -98,6 +103,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 const ADMIN_PHONE = "01570252265";
+const MIN_WITHDRAW = 300;
 let isSignup = false, currentUser = null, currentData = null;
 
 function switchMode(){
@@ -122,8 +128,7 @@ async function submitAuth(){
       if(!name || !gameUid){ showMsg("নাম আর Game UID দাও"); return; }
       const res = await auth.createUserWithEmailAndPassword(emailFromPhone(phone), password);
       await db.collection('users').doc(res.user.uid).set({
-        name:name, phone:phone, gameUid:gameUid,
-        depositBalance:0, prizeBalance:0,
+        name:name, phone:phone, gameUid:gameUid, depositBalance:0, prizeBalance:0,
         role: phone === ADMIN_PHONE ? 'admin' : 'user',
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -146,7 +151,7 @@ auth.onAuthStateChanged(async user => {
   document.getElementById('balance').innerText = "Deposit: ৳" + currentData.depositBalance + " | Prize: ৳" + currentData.prizeBalance;
   if(currentData.role === 'admin'){
     document.getElementById('adminBox').classList.remove('hide');
-    loadRequests();
+    loadRequests(); loadWithdrawRequests(); loadParticipants();
   }
   loadTournaments();
 });
@@ -163,11 +168,31 @@ async function addMoney(){
     if(!old.empty){ showMsg("এই TrxID আগেই ব্যবহার করা হয়েছে"); return; }
     await db.collection('addMoneyRequests').add({
       userId: currentUser.uid, name: currentData.name, phone: currentData.phone,
-      method: method, amount: amount, fromNumber: from, trxId: trx,
-      status: 'pending',
+      method: method, amount: amount, fromNumber: from, trxId: trx, status: 'pending',
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     showMsg("আবেদন পাঠানো হয়েছে ✅ Admin যাচাই করে Balance-এ যোগ করবে");
+  }catch(e){ showMsg("হয়নি: " + e.message); }
+}
+
+async function withdraw(){
+  const method = document.getElementById('wdMethod').value;
+  const amount = Number(document.getElementById('wdAmount').value);
+  const number = document.getElementById('wdNumber').value.trim();
+  if(!amount || amount < MIN_WITHDRAW){ showMsg("কমপক্ষে ৳" + MIN_WITHDRAW + " Withdraw করতে হবে"); return; }
+  if(amount > currentData.prizeBalance){ showMsg("Prize Balance-এ এত টাকা নেই"); return; }
+  if(number.length !== 11){ showMsg("সঠিক ১১ সংখ্যার নম্বর দাও"); return; }
+  try{
+    await db.collection('users').doc(currentUser.uid).update({
+      prizeBalance: firebase.firestore.FieldValue.increment(-amount)
+    });
+    await db.collection('withdrawRequests').add({
+      userId: currentUser.uid, name: currentData.name, phone: currentData.phone,
+      method: method, amount: amount, number: number, status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMsg("Withdraw আবেদন পাঠানো হয়েছে ✅");
+    setTimeout(() => location.reload(), 1200);
   }catch(e){ showMsg("হয়নি: " + e.message); }
 }
 
@@ -178,28 +203,70 @@ async function loadRequests(){
   box.innerHTML = "";
   snap.forEach(doc => {
     const r = doc.data();
-    box.innerHTML += `<div class="card">
-      <p><b>${r.name}</b> (${r.phone})</p>
-      <p>${r.method}: ৳${r.amount}</p>
-      <p>পাঠিয়েছে: ${r.fromNumber}</p>
-      <p>TrxID: ${r.trxId}</p>
-      <button class="green" onclick="approveMoney('${doc.id}','${r.userId}',${r.amount})">✅ Approve, Balance-এ যোগ করো</button>
-      <button class="red" onclick="rejectMoney('${doc.id}')">❌ Reject</button>
-    </div>`;
+    box.innerHTML += `<div class="card"><p><b>${r.name}</b> (${r.phone})</p>
+      <p>${r.method}: ৳${r.amount}</p><p>পাঠিয়েছে: ${r.fromNumber}</p><p>TrxID: ${r.trxId}</p>
+      <button class="green" onclick="approveMoney('${doc.id}','${r.userId}',${r.amount})">✅ Approve</button>
+      <button class="red" onclick="rejectMoney('${doc.id}')">❌ Reject</button></div>`;
   });
 }
 async function approveMoney(id, userId, amount){
-  await db.collection('users').doc(userId).update({
-    depositBalance: firebase.firestore.FieldValue.increment(amount)
-  });
+  await db.collection('users').doc(userId).update({ depositBalance: firebase.firestore.FieldValue.increment(amount) });
   await db.collection('addMoneyRequests').doc(id).update({status:'approved'});
-  showMsg("Approve হয়ে গেছে ✅");
-  setTimeout(() => location.reload(), 1000);
+  showMsg("Approve হয়ে গেছে ✅"); setTimeout(() => location.reload(), 1000);
 }
 async function rejectMoney(id){
   await db.collection('addMoneyRequests').doc(id).update({status:'rejected'});
-  showMsg("Reject করা হয়েছে");
   loadRequests();
+}
+
+async function loadWithdrawRequests(){
+  const box = document.getElementById('wdRequests');
+  const snap = await db.collection('withdrawRequests').where('status','==','pending').get();
+  if(snap.empty){ box.innerHTML = "<p>কোনো Pending আবেদন নেই</p>"; return; }
+  box.innerHTML = "";
+  snap.forEach(doc => {
+    const r = doc.data();
+    box.innerHTML += `<div class="card"><p><b>${r.name}</b> (${r.phone})</p>
+      <p>${r.method}: ৳${r.amount}</p><p>টাকা পাঠাবে: ${r.number}</p>
+      <button class="green" onclick="approveWithdraw('${doc.id}')">✅ টাকা পাঠিয়েছি, Approve</button>
+      <button class="red" onclick="rejectWithdraw('${doc.id}','${r.userId}',${r.amount})">❌ Reject, ফেরত দাও</button></div>`;
+  });
+}
+async function approveWithdraw(id){
+  await db.collection('withdrawRequests').doc(id).update({status:'approved'});
+  loadWithdrawRequests();
+}
+async function rejectWithdraw(id, userId, amount){
+  await db.collection('users').doc(userId).update({ prizeBalance: firebase.firestore.FieldValue.increment(amount) });
+  await db.collection('withdrawRequests').doc(id).update({status:'rejected'});
+  loadWithdrawRequests();
+}
+
+async function loadParticipants(){
+  const box = document.getElementById('participants');
+  const snap = await db.collection('bookings').get();
+  if(snap.empty){ box.innerHTML = "<p>এখনো কেউ Slot বুক করেনি</p>"; return; }
+  box.innerHTML = "";
+  for(const doc of snap.docs){
+    const b = doc.data();
+    if(b.winner) continue;
+    const tDoc = await db.collection('tournaments').doc(b.tournamentId).get();
+    if(!tDoc.exists) continue;
+    const t = tDoc.data();
+    if(t.status === 'finished') continue;
+    box.innerHTML += `<div class="card"><p><b>${t.title}</b> | Prize: ৳${t.prize}</p>
+      <p>${b.name} | Game UID: ${b.gameUid}</p>
+      <button class="green" onclick="declareWinner('${doc.id}','${b.userId}','${b.tournamentId}',${t.prize})">🏆 একে Winner করো</button></div>`;
+  }
+  if(!box.innerHTML) box.innerHTML = "<p>Winner ঘোষণার মতো কেউ নেই</p>";
+}
+async function declareWinner(bookingId, userId, tournamentId, prize){
+  if(!confirm("নিশ্চিত? Prize ৳" + prize + " ওর Prize Balance-এ যাবে")) return;
+  await db.collection('users').doc(userId).update({ prizeBalance: firebase.firestore.FieldValue.increment(prize) });
+  await db.collection('bookings').doc(bookingId).update({winner:true});
+  await db.collection('tournaments').doc(tournamentId).update({status:'finished'});
+  showMsg("Winner ঘোষণা হয়ে গেছে 🏆");
+  setTimeout(() => location.reload(), 1000);
 }
 
 async function createTournament(){
@@ -212,12 +279,11 @@ async function createTournament(){
   if(!title || !game || !fee || !prize || !slot || !time){ showMsg("Tournament-এর সব ঘর পূরণ করো"); return; }
   try{
     await db.collection('tournaments').add({
-      title:title, game:game, entryFee:fee, prize:prize,
-      totalSlot:slot, joined:0, time:time, status:'open',
+      title:title, game:game, entryFee:fee, prize:prize, totalSlot:slot,
+      joined:0, time:time, status:'open',
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    showMsg("Tournament তৈরি হয়ে গেছে ✅");
-    loadTournaments();
+    showMsg("Tournament তৈরি হয়ে গেছে ✅"); loadTournaments();
   }catch(e){ showMsg("হয়নি: " + e.message); }
 }
 async function deleteTournament(id){
@@ -234,13 +300,12 @@ async function loadTournaments(){
   snap.forEach(doc => {
     const t = doc.data();
     const full = t.joined >= t.totalSlot;
-    box.innerHTML += `<div class="card">
-      <span class="badge">${t.game}</span>
-      <h3>${t.title}</h3>
-      <p>🕘 সময়: ${t.time}</p>
+    const finished = t.status === 'finished';
+    box.innerHTML += `<div class="card"><span class="badge">${t.game}</span>
+      <h3>${t.title}</h3><p>🕘 সময়: ${t.time}</p>
       <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
       <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
-      <button ${full ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
+      <button ${full || finished ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${finished ? 'শেষ হয়ে গেছে' : full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
       ${currentData.role === 'admin' ? `<button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
     </div>`;
   });
@@ -249,20 +314,14 @@ async function loadTournaments(){
 async function book(tournamentId, fee){
   if(currentData.depositBalance < fee){ showMsg("Deposit Balance-এ টাকা নেই, আগে Add Money করো"); return; }
   try{
-    const old = await db.collection('bookings')
-      .where('userId','==',currentUser.uid)
-      .where('tournamentId','==',tournamentId).get();
+    const old = await db.collection('bookings').where('userId','==',currentUser.uid).where('tournamentId','==',tournamentId).get();
     if(!old.empty){ showMsg("তুমি আগেই এই Tournament-এ Slot বুক করেছো"); return; }
-    await db.collection('users').doc(currentUser.uid).update({
-      depositBalance: firebase.firestore.FieldValue.increment(-fee)
-    });
-    await db.collection('tournaments').doc(tournamentId).update({
-      joined: firebase.firestore.FieldValue.increment(1)
-    });
+    await db.collection('users').doc(currentUser.uid).update({ depositBalance: firebase.firestore.FieldValue.increment(-fee) });
+    await db.collection('tournaments').doc(tournamentId).update({ joined: firebase.firestore.FieldValue.increment(1) });
     await db.collection('bookings').add({
-      userId: currentUser.uid, tournamentId: tournamentId,
-      name: currentData.name, gameUid: currentData.gameUid,
-      fee: fee, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      userId: currentUser.uid, tournamentId: tournamentId, name: currentData.name,
+      gameUid: currentData.gameUid, fee: fee,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     showMsg("Slot বুক হয়ে গেছে ✅");
     setTimeout(() => location.reload(), 1200);
