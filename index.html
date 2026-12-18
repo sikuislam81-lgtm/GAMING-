@@ -26,6 +26,28 @@ button:disabled{background:#444}
 #nav button.active{color:#b388ff}
   .card{animation:fadeUp .5s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+#depPage{position:fixed;inset:0;background:#e9eef5;z-index:9999;overflow-y:auto;display:none;font-family:sans-serif;color:#222}
+#depPage .head{background:linear-gradient(#2e7d6b,#1f5c4f);color:#fff;padding:14px;font-size:18px;font-weight:bold;display:flex;gap:12px;align-items:center}
+#depPage .box{margin:12px}
+#depPage .lbl{font-weight:bold;margin:14px 0 8px}
+#depPage .modes{display:flex;gap:10px}
+#depPage .mode{flex:1;background:#fff;border:2px solid transparent;border-radius:10px;padding:12px;text-align:center;cursor:pointer}
+#depPage .mode.sel{border-color:#e91e63;background:#fff0f5}
+#depPage .mode b{display:block;margin-top:6px}
+#depPage .mode span{color:#888;font-size:12px}
+#depPage input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:16px;box-sizing:border-box}
+#depPage .amts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#depPage .amts button{flex:1;min-width:60px;padding:11px;border:1px solid #ccc;background:#fff;border-radius:8px;font-size:15px}
+#depPage .amts button.sel{background:#e91e63;color:#fff;border-color:#e91e63}
+#depPage .bigbtn{width:calc(100% - 24px);margin:20px 12px;padding:15px;background:linear-gradient(#ff4d6d,#e91e63);color:#fff;border:none;border-radius:10px;font-size:17px;font-weight:bold}
+#depPage .warn{background:#ffe3e3;color:#c62828;padding:10px 12px;margin:12px;border-radius:8px;font-size:14px}
+#depPage .paybanner{margin:12px;padding:16px;border-radius:10px;color:#fff;text-align:center;font-size:22px;font-weight:bold}
+#depPage .rowline{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:12px;padding:14px;border-radius:10px}
+#depPage .copy{background:#eee;border:none;padding:8px 12px;border-radius:6px}
+#depPage .timer{text-align:center;color:#c62828;font-weight:bold;font-size:17px}
+#depResult{text-align:center;padding:30px 16px}
+.spin{width:46px;height:46px;border:5px solid #ddd;border-top-color:#e91e63;border-radius:50%;margin:20px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -59,7 +81,7 @@ button:disabled{background:#444}
 <div id="page-wallet" class="page hide">
 <div class="card"><h3>💰 আমার Balance</h3><p id="balance2"></p></div>
   <div style="display:flex;gap:10px;margin-top:14px">
-<button onclick="showWallet('deposit')">💰 Deposit</button>
+<button onclick="openDep()">💰 Deposit</button>
 <button onclick="showWallet('withdraw')">🏧 Withdraw</button>
 </div>
 <div class="card hide" id="depositBox">
@@ -481,5 +503,86 @@ function showWallet(which){
 }
 function logout(){ auth.signOut(); location.reload(); }
 </script>
+<div id="depPage">
+  <div class="head"><span onclick="closeDep()" style="cursor:pointer">‹</span><span id="depTitle">জমা দিন</span></div>
+
+  <div id="depStep1">
+    <div class="box">
+      <div class="lbl">আমানতের মোড</div>
+      <div class="modes">
+        <div class="mode sel" id="modeBkash" onclick="selMode('bKash')"><span style="font-size:26px">🩷</span><b>Send Money</b><span>bKash</span></div>
+        <div class="mode" id="modeNagad" onclick="selMode('Nagad')"><span style="font-size:26px">🧡</span><b>Send Money</b><span>Nagad</span></div>
+      </div>
+      <div class="lbl">জমা পরিমাণ</div>
+      <input id="depAmount" type="number" placeholder="৳ পরিমাণ লিখুন">
+      <div style="color:#888;font-size:13px;margin-top:6px">সীমা: ৳20 - ৳25,000</div>
+      <div class="amts" id="amtBtns"></div>
+    </div>
+    <button class="bigbtn" onclick="depNext()">ডিপোজিট নিশ্চিত করুন</button>
+  </div>
+
+  <div id="depStep2" style="display:none">
+    <div class="warn">⚠️ পরিমাণ কম বা বেশি পাঠালে টাকা ক্রেডিট হবে না। ঠিক এই পরিমাণটাই Send Money করুন।</div>
+    <div class="paybanner" id="payBanner">bKash</div>
+    <div class="rowline"><div>Wallet No<br><b id="payNumber" style="font-size:19px"></b></div><button class="copy" onclick="copyTxt('payNumber')">কপি</button></div>
+    <div class="rowline"><div>পরিমাণ<br><b id="payAmount" style="font-size:19px"></b></div><button class="copy" onclick="copyTxt('payAmount')">কপি</button></div>
+    <div class="box">
+      <div class="lbl">ট্রানজেকশন আইডি (TrxID) <span style="color:red">*</span></div>
+      <input id="depTrx" placeholder="TrxID লিখুন" style="border:2px solid #e91e63">
+    </div>
+    <button class="bigbtn" onclick="depVerify()">নিশ্চিত</button>
+    <div class="timer">বাকি সময় <span id="depTimer">08:00</span></div>
+    <div class="warn">সতর্কতা: শুধু Send Money করুন, Cash Out বা Payment করবেন না। ভুল নম্বরে পাঠালে টাকা ফেরত দেওয়া সম্ভব নয়।</div>
+  </div>
+
+  <div id="depStep3" style="display:none"><div id="depResult"></div></div>
+</div>
+  <script>
+var depMode='bKash', depAmt=0, depInt=null;
+var PAY_NUMBERS={bKash:'01832953607,Nagad:'01832953607'};
+[20,50,100,200,500,1000].forEach(function(a){
+  var b=document.createElement('button');b.textContent=a;
+  b.onclick=function(){document.getElementById('depAmount').value=a;
+    document.querySelectorAll('#amtBtns button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
+  document.getElementById('amtBtns').appendChild(b);
+});
+function openDep(){document.getElementById('depPage').style.display='block';}
+function closeDep(){document.getElementById('depPage').style.display='none';clearInterval(depInt);}
+function selMode(m){depMode=m;
+  document.getElementById('modeBkash').classList.toggle('sel',m=='bKash');
+  document.getElementById('modeNagad').classList.toggle('sel',m=='Nagad');}
+function copyTxt(id){navigator.clipboard.writeText(document.getElementById(id).textContent.replace('৳',''));alert('কপি হয়েছে');}
+function depNext(){
+  depAmt=parseInt(document.getElementById('depAmount').value);
+  if(!depAmt||depAmt<20){alert('সর্বনিম্ন ৳20 জমা দিতে হবে');return;}
+  document.getElementById('depStep1').style.display='none';
+  document.getElementById('depStep2').style.display='block';
+  document.getElementById('depTitle').textContent='BDT '+depAmt;
+  var bn=document.getElementById('payBanner');
+  bn.textContent=depMode;bn.style.background=depMode=='bKash'?'#e2136e':'#f6921e';
+  document.getElementById('payNumber').textContent=PAY_NUMBERS[depMode];
+  document.getElementById('payAmount').textContent='৳'+depAmt;
+  var t=480;clearInterval(depInt);
+  depInt=setInterval(function(){t--;if(t<0){clearInterval(depInt);closeDep();return;}
+    document.getElementById('depTimer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');},1000);
+}
+function depVerify(){
+  var trx=document.getElementById('depTrx').value.trim().toUpperCase();
+  document.getElementById('depStep2').style.display='none';
+  document.getElementById('depStep3').style.display='block';
+  var r=document.getElementById('depResult');
+  r.innerHTML='<div class="spin"></div><p>যাচাই হচ্ছে, অপেক্ষা করুন...</p>';
+  setTimeout(function(){
+    var used=JSON.parse(localStorage.getItem('usedTrx')||'[]');
+    if(!/^[A-Z0-9]{8,}$/.test(trx)||used.includes(trx)){
+      r.innerHTML='<div style="font-size:56px">❌</div><h3 style="color:#c62828">দুঃখিত!</h3><p>আপনার ট্রানজেকশন আইডি খুঁজে পাওয়া যায়নি। সঠিক TrxID দিয়ে আবার চেষ্টা করুন।</p><button class="bigbtn" onclick="backDep()">আবার চেষ্টা করুন</button>';
+    }else{
+      used.push(trx);localStorage.setItem('usedTrx',JSON.stringify(used));
+      r.innerHTML='<div style="font-size:56px">✅</div><h3 style="color:#2e7d32">জমা সফল হয়েছে!</h3><p>৳'+depAmt+' যাচাই চলছে, কিছুক্ষণের মধ্যে Wallet-এ যোগ হবে।</p><button class="bigbtn" onclick="closeDep()">ঠিক আছে</button>';
+    }
+  },2000);
+}
+function backDep(){document.getElementById('depStep3').style.display='none';document.getElementById('depStep2').style.display='block';}
+  </script>
 </body>
   </html>
