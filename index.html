@@ -9,9 +9,10 @@ body{margin:0;font-family:sans-serif;background:#120826;color:#fff;display:flex;
 .box{width:100%;max-width:420px;padding:24px 18px 40px}
 h1{text-align:center;color:#b388ff;font-size:40px;margin:24px 0 4px}
 p{text-align:center;color:#cfc4e8}
-input{width:100%;box-sizing:border-box;padding:14px;margin:7px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
+input,select{width:100%;box-sizing:border-box;padding:14px;margin:7px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
 button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:bold}
 button:disabled{background:#444}
+.green{background:#16a34a}.red{background:#dc2626}.gray{background:#333}
 .link{text-align:center;color:#b388ff;margin-top:16px;cursor:pointer}
 #msg{text-align:center;color:#ffb74d;min-height:22px}
 .hide{display:none}
@@ -41,7 +42,27 @@ button:disabled{background:#444}
 <p id="balance"></p>
 </div>
 
-<div id="adminBox" class="card hide">
+<div class="card">
+<h3>💰 Add Money</h3>
+<p>নিচের নম্বরে <b>bKash</b> বা <b>Nagad</b>-এ টাকা পাঠাও:</p>
+<p style="font-size:22px;color:#b388ff"><b>01832953607</b></p>
+<p>টাকা পাঠানোর পর Amount আর TrxID এখানে দাও। Admin যাচাই করে Balance-এ যোগ করে দেবে।</p>
+<select id="payMethod">
+<option value="bKash">bKash</option>
+<option value="Nagad">Nagad</option>
+</select>
+<input id="payAmount" type="number" placeholder="কত টাকা পাঠিয়েছো, যেমন: 100">
+<input id="payFrom" type="tel" placeholder="যে নম্বর থেকে পাঠিয়েছো">
+<input id="payTrx" placeholder="TrxID, যেমন: ABC123XYZ">
+<button onclick="addMoney()">Add Money আবেদন পাঠাও</button>
+</div>
+
+<div id="adminBox" class="hide">
+<div class="card">
+<h3>👑 Admin: Add Money আবেদন</h3>
+<div id="requests"><p>লোড হচ্ছে...</p></div>
+</div>
+<div class="card">
 <h3>👑 Admin: নতুন Tournament</h3>
 <input id="tTitle" placeholder="Tournament-এর নাম, যেমন: Solo BR">
 <input id="tGame" placeholder="Game, যেমন: Free Fire">
@@ -51,11 +72,11 @@ button:disabled{background:#444}
 <input id="tTime" placeholder="সময়, যেমন: আজ রাত ৯টা">
 <button onclick="createTournament()">Tournament তৈরি করো</button>
 </div>
+</div>
 
 <h3 style="margin-top:24px">🏆 Tournament</h3>
 <div id="tournaments"><p>লোড হচ্ছে...</p></div>
-
-<button onclick="logout()" style="background:#333">লগআউট</button>
+<button onclick="logout()" class="gray">লগআউট</button>
 </div>
 <p id="msg"></p>
 </div>
@@ -87,7 +108,7 @@ function switchMode(){
   document.getElementById('switchBtn').innerText = isSignup ? 'আগেই অ্যাকাউন্ট আছে? লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন';
 }
 function emailFromPhone(phone){ return phone + "@tasnizee.app"; }
-function showMsg(t){ document.getElementById('msg').innerText = t; }
+function showMsg(t){ document.getElementById('msg').innerText = t; window.scrollTo(0, document.body.scrollHeight); }
 
 async function submitAuth(){
   const phone = document.getElementById('phone').value.trim();
@@ -123,9 +144,63 @@ auth.onAuthStateChanged(async user => {
   document.getElementById('welcome').innerText = "স্বাগতম, " + currentData.name;
   document.getElementById('userInfo').innerText = "Game UID: " + currentData.gameUid + (currentData.role === 'admin' ? " | 👑 Admin" : "");
   document.getElementById('balance').innerText = "Deposit: ৳" + currentData.depositBalance + " | Prize: ৳" + currentData.prizeBalance;
-  if(currentData.role === 'admin') document.getElementById('adminBox').classList.remove('hide');
+  if(currentData.role === 'admin'){
+    document.getElementById('adminBox').classList.remove('hide');
+    loadRequests();
+  }
   loadTournaments();
 });
+
+async function addMoney(){
+  const method = document.getElementById('payMethod').value;
+  const amount = Number(document.getElementById('payAmount').value);
+  const from = document.getElementById('payFrom').value.trim();
+  const trx = document.getElementById('payTrx').value.trim();
+  if(!amount || amount < 10){ showMsg("কমপক্ষে ৳10 Add Money করতে হবে"); return; }
+  if(from.length !== 11 || !trx){ showMsg("পাঠানো নম্বর আর TrxID ঠিকমতো দাও"); return; }
+  try{
+    const old = await db.collection('addMoneyRequests').where('trxId','==',trx).get();
+    if(!old.empty){ showMsg("এই TrxID আগেই ব্যবহার করা হয়েছে"); return; }
+    await db.collection('addMoneyRequests').add({
+      userId: currentUser.uid, name: currentData.name, phone: currentData.phone,
+      method: method, amount: amount, fromNumber: from, trxId: trx,
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMsg("আবেদন পাঠানো হয়েছে ✅ Admin যাচাই করে Balance-এ যোগ করবে");
+  }catch(e){ showMsg("হয়নি: " + e.message); }
+}
+
+async function loadRequests(){
+  const box = document.getElementById('requests');
+  const snap = await db.collection('addMoneyRequests').where('status','==','pending').get();
+  if(snap.empty){ box.innerHTML = "<p>কোনো Pending আবেদন নেই</p>"; return; }
+  box.innerHTML = "";
+  snap.forEach(doc => {
+    const r = doc.data();
+    box.innerHTML += `<div class="card">
+      <p><b>${r.name}</b> (${r.phone})</p>
+      <p>${r.method}: ৳${r.amount}</p>
+      <p>পাঠিয়েছে: ${r.fromNumber}</p>
+      <p>TrxID: ${r.trxId}</p>
+      <button class="green" onclick="approveMoney('${doc.id}','${r.userId}',${r.amount})">✅ Approve, Balance-এ যোগ করো</button>
+      <button class="red" onclick="rejectMoney('${doc.id}')">❌ Reject</button>
+    </div>`;
+  });
+}
+async function approveMoney(id, userId, amount){
+  await db.collection('users').doc(userId).update({
+    depositBalance: firebase.firestore.FieldValue.increment(amount)
+  });
+  await db.collection('addMoneyRequests').doc(id).update({status:'approved'});
+  showMsg("Approve হয়ে গেছে ✅");
+  setTimeout(() => location.reload(), 1000);
+}
+async function rejectMoney(id){
+  await db.collection('addMoneyRequests').doc(id).update({status:'rejected'});
+  showMsg("Reject করা হয়েছে");
+  loadRequests();
+}
 
 async function createTournament(){
   const title = document.getElementById('tTitle').value.trim();
@@ -145,6 +220,11 @@ async function createTournament(){
     loadTournaments();
   }catch(e){ showMsg("হয়নি: " + e.message); }
 }
+async function deleteTournament(id){
+  if(!confirm("এই Tournament মুছে ফেলবে?")) return;
+  await db.collection('tournaments').doc(id).delete();
+  loadTournaments();
+}
 
 async function loadTournaments(){
   const box = document.getElementById('tournaments');
@@ -161,6 +241,7 @@ async function loadTournaments(){
       <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
       <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
       <button ${full ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
+      ${currentData.role === 'admin' ? `<button class="red" onclick="deleteTournament('${doc.id}')">🗑️ Tournament মুছো</button>` : ''}
     </div>`;
   });
 }
