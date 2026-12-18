@@ -62,9 +62,9 @@ button:disabled{background:#444}
 </div>
 <div class="card">
 <h3>🏧 Prize Withdraw</h3>
-<p>Prize Balance থেকে কমপক্ষে <b>৳300</b> তোলা যাবে।</p>
+<p>Prize Balance থেকে কমপক্ষে <b>৳50</b> তোলা যাবে।</p>
 <select id="wdMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
-<input id="wdAmount" type="number" placeholder="কত টাকা তুলবে, যেমন: 300">
+<input id="wdAmount" type="number" placeholder="কত টাকা তুলবে, যেমন: 50">
 <input id="wdNumber" type="tel" placeholder="যে নম্বরে টাকা নেবে">
 <button onclick="withdraw()">Withdraw আবেদন পাঠাও</button>
 </div>
@@ -119,7 +119,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 const ADMIN_PHONE = "01570252265";
-const MIN_WITHDRAW = 300;
+const MIN_WITHDRAW = 50;
 let isSignup = false, currentUser = null, currentData = null;
 
 function showPage(page){
