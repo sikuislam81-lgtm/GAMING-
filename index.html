@@ -81,7 +81,7 @@ button:disabled{background:#444}
 <div id="page-wallet" class="page hide">
 <div class="card"><h3>💰 আমার Balance</h3><p id="balance2"></p></div>
   <div style="display:flex;gap:10px;margin-top:14px">
-<button onclick="alert('btn')">💰 Deposit</button>
+<button onclick="openDep()">💰 Deposit</button>
 <button onclick="showWallet('withdraw')">🏧 Withdraw</button>
 </div>
 <div class="card hide" id="depositBox">
@@ -538,16 +538,15 @@ function logout(){ auth.signOut(); location.reload(); }
   <div id="depStep3" style="display:none"><div id="depResult"></div></div>
 </div>
   <script>
-    alert('script');
 var depMode='bKash', depAmt=0, depInt=null;
-var PAY_NUMBERS={bKash:'01832953607,Nagad:'01832953607'};
-[20,50,100,200,500,1000].forEach(function(a){
+var PAY_NUMBERS={bKash:'01832953607',Nagad:'01832953607'};
+    [20,50,100,200,500,1000].forEach(function(a){
   var b=document.createElement('button');b.textContent=a;
   b.onclick=function(){document.getElementById('depAmount').value=a;
     document.querySelectorAll('#amtBtns button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
   document.getElementById('amtBtns').appendChild(b);
 });
-function openDep(){alert('ok');document.getElementById('depPage').style.display='block';document.getElementById('depStep1').style.display='block';document.getElementById('depStep2').style.display='none';}
+function openDep(){document.getElementById('depPage').style.display='block';document.getElementById('depStep1').style.display='block';document.getElementById('depStep2').style.display='none';}
 function closeDep(){document.getElementById('depPage').style.display='none';clearInterval(depInt);}
 function selMode(m){depMode=m;
   document.getElementById('modeBkash').classList.toggle('sel',m=='bKash');
