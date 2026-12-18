@@ -6,15 +6,18 @@
 <title>Tasnizee</title>
 <style>
 body{margin:0;font-family:sans-serif;background:#120826;color:#fff;display:flex;justify-content:center}
-.box{width:100%;max-width:420px;padding:28px 20px}
-h1{text-align:center;color:#b388ff;font-size:42px;margin:30px 0 5px}
+.box{width:100%;max-width:420px;padding:24px 18px 40px}
+h1{text-align:center;color:#b388ff;font-size:40px;margin:24px 0 4px}
 p{text-align:center;color:#cfc4e8}
-input{width:100%;box-sizing:border-box;padding:15px;margin:8px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
-button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:17px;font-weight:bold}
-.link{text-align:center;color:#b388ff;margin-top:18px;cursor:pointer}
+input{width:100%;box-sizing:border-box;padding:14px;margin:7px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:bold}
+button:disabled{background:#444}
+.link{text-align:center;color:#b388ff;margin-top:16px;cursor:pointer}
 #msg{text-align:center;color:#ffb74d;min-height:22px}
 .hide{display:none}
-.card{background:#1e0f3d;border:1px solid #5e35b1;border-radius:16px;padding:18px;margin-top:16px}
+.card{background:#1e0f3d;border:1px solid #5e35b1;border-radius:16px;padding:16px;margin-top:14px}
+.card p{text-align:left;margin:5px 0}
+.badge{display:inline-block;background:#7c3aed;padding:3px 10px;border-radius:20px;font-size:13px}
 </style>
 </head>
 <body>
@@ -37,9 +40,23 @@ button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;backg
 <p id="userInfo"></p>
 <p id="balance"></p>
 </div>
-<button onclick="logout()">লগআউট</button>
+
+<div id="adminBox" class="card hide">
+<h3>👑 Admin: নতুন Tournament</h3>
+<input id="tTitle" placeholder="Tournament-এর নাম, যেমন: Solo BR">
+<input id="tGame" placeholder="Game, যেমন: Free Fire">
+<input id="tFee" type="number" placeholder="Entry Fee, যেমন: 20">
+<input id="tPrize" type="number" placeholder="Prize, যেমন: 500">
+<input id="tSlot" type="number" placeholder="মোট Slot, যেমন: 48">
+<input id="tTime" placeholder="সময়, যেমন: আজ রাত ৯টা">
+<button onclick="createTournament()">Tournament তৈরি করো</button>
 </div>
 
+<h3 style="margin-top:24px">🏆 Tournament</h3>
+<div id="tournaments"><p>লোড হচ্ছে...</p></div>
+
+<button onclick="logout()" style="background:#333">লগআউট</button>
+</div>
 <p id="msg"></p>
 </div>
 
@@ -60,7 +77,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 const ADMIN_PHONE = "01570252265";
-let isSignup = false;
+let isSignup = false, currentUser = null, currentData = null;
 
 function switchMode(){
   isSignup = !isSignup;
@@ -70,18 +87,18 @@ function switchMode(){
   document.getElementById('switchBtn').innerText = isSignup ? 'আগেই অ্যাকাউন্ট আছে? লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন';
 }
 function emailFromPhone(phone){ return phone + "@tasnizee.app"; }
+function showMsg(t){ document.getElementById('msg').innerText = t; }
 
 async function submitAuth(){
   const phone = document.getElementById('phone').value.trim();
   const password = document.getElementById('password').value;
-  const msg = document.getElementById('msg');
-  if(phone.length !== 11){ msg.innerText = "সঠিক ১১ সংখ্যার মোবাইল নম্বর দাও"; return; }
-  if(password.length < 6){ msg.innerText = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"; return; }
+  if(phone.length !== 11){ showMsg("সঠিক ১১ সংখ্যার মোবাইল নম্বর দাও"); return; }
+  if(password.length < 6){ showMsg("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"); return; }
   try{
     if(isSignup){
       const name = document.getElementById('name').value.trim();
       const gameUid = document.getElementById('gameUid').value.trim();
-      if(!name || !gameUid){ msg.innerText = "নাম আর Game UID দাও"; return; }
+      if(!name || !gameUid){ showMsg("নাম আর Game UID দাও"); return; }
       const res = await auth.createUserWithEmailAndPassword(emailFromPhone(phone), password);
       await db.collection('users').doc(res.user.uid).set({
         name:name, phone:phone, gameUid:gameUid,
@@ -92,20 +109,84 @@ async function submitAuth(){
     } else {
       await auth.signInWithEmailAndPassword(emailFromPhone(phone), password);
     }
-  }catch(e){ msg.innerText = "হয়নি: " + e.message; }
+  }catch(e){ showMsg("হয়নি: " + e.message); }
 }
 
 auth.onAuthStateChanged(async user => {
   if(!user) return;
+  currentUser = user;
   const doc = await db.collection('users').doc(user.uid).get();
   if(!doc.exists) return;
-  const u = doc.data();
+  currentData = doc.data();
   document.getElementById('authBox').classList.add('hide');
   document.getElementById('homeBox').classList.remove('hide');
-  document.getElementById('welcome').innerText = "স্বাগতম, " + u.name;
-  document.getElementById('userInfo').innerText = "Game UID: " + u.gameUid + (u.role === 'admin' ? " | 👑 Admin" : "");
-  document.getElementById('balance').innerText = "Deposit: ৳" + u.depositBalance + " | Prize: ৳" + u.prizeBalance;
+  document.getElementById('welcome').innerText = "স্বাগতম, " + currentData.name;
+  document.getElementById('userInfo').innerText = "Game UID: " + currentData.gameUid + (currentData.role === 'admin' ? " | 👑 Admin" : "");
+  document.getElementById('balance').innerText = "Deposit: ৳" + currentData.depositBalance + " | Prize: ৳" + currentData.prizeBalance;
+  if(currentData.role === 'admin') document.getElementById('adminBox').classList.remove('hide');
+  loadTournaments();
 });
+
+async function createTournament(){
+  const title = document.getElementById('tTitle').value.trim();
+  const game = document.getElementById('tGame').value.trim();
+  const fee = Number(document.getElementById('tFee').value);
+  const prize = Number(document.getElementById('tPrize').value);
+  const slot = Number(document.getElementById('tSlot').value);
+  const time = document.getElementById('tTime').value.trim();
+  if(!title || !game || !fee || !prize || !slot || !time){ showMsg("Tournament-এর সব ঘর পূরণ করো"); return; }
+  try{
+    await db.collection('tournaments').add({
+      title:title, game:game, entryFee:fee, prize:prize,
+      totalSlot:slot, joined:0, time:time, status:'open',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMsg("Tournament তৈরি হয়ে গেছে ✅");
+    loadTournaments();
+  }catch(e){ showMsg("হয়নি: " + e.message); }
+}
+
+async function loadTournaments(){
+  const box = document.getElementById('tournaments');
+  const snap = await db.collection('tournaments').orderBy('createdAt','desc').get();
+  if(snap.empty){ box.innerHTML = "<p>এখনো কোনো Tournament নেই</p>"; return; }
+  box.innerHTML = "";
+  snap.forEach(doc => {
+    const t = doc.data();
+    const full = t.joined >= t.totalSlot;
+    box.innerHTML += `<div class="card">
+      <span class="badge">${t.game}</span>
+      <h3>${t.title}</h3>
+      <p>🕘 সময়: ${t.time}</p>
+      <p>🎟️ Entry Fee: ৳${t.entryFee} &nbsp; 🏆 Prize: ৳${t.prize}</p>
+      <p>👥 Slot: ${t.joined}/${t.totalSlot}</p>
+      <button ${full ? 'disabled' : ''} onclick="book('${doc.id}', ${t.entryFee})">${full ? 'Slot শেষ' : 'Slot বুক করো'}</button>
+    </div>`;
+  });
+}
+
+async function book(tournamentId, fee){
+  if(currentData.depositBalance < fee){ showMsg("Deposit Balance-এ টাকা নেই, আগে Add Money করো"); return; }
+  try{
+    const old = await db.collection('bookings')
+      .where('userId','==',currentUser.uid)
+      .where('tournamentId','==',tournamentId).get();
+    if(!old.empty){ showMsg("তুমি আগেই এই Tournament-এ Slot বুক করেছো"); return; }
+    await db.collection('users').doc(currentUser.uid).update({
+      depositBalance: firebase.firestore.FieldValue.increment(-fee)
+    });
+    await db.collection('tournaments').doc(tournamentId).update({
+      joined: firebase.firestore.FieldValue.increment(1)
+    });
+    await db.collection('bookings').add({
+      userId: currentUser.uid, tournamentId: tournamentId,
+      name: currentData.name, gameUid: currentData.gameUid,
+      fee: fee, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMsg("Slot বুক হয়ে গেছে ✅");
+    setTimeout(() => location.reload(), 1200);
+  }catch(e){ showMsg("হয়নি: " + e.message); }
+}
 function logout(){ auth.signOut(); location.reload(); }
 </script>
 </body>
