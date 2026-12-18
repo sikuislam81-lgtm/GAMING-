@@ -6,7 +6,7 @@
 <title>Tasnizee</title>
 <style>
 body{margin:0;font-family:sans-serif;background:#120826;color:#fff;display:flex;justify-content:center}
-.box{width:100%;max-width:420px;padding:24px 18px 40px}
+.box{width:100%;max-width:420px;padding:24px 18px 110px;box-sizing:border-box}
 h1{text-align:center;color:#b388ff;font-size:40px;margin:24px 0 4px}
 p{text-align:center;color:#cfc4e8}
 input,select{width:100%;box-sizing:border-box;padding:14px;margin:7px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
@@ -19,6 +19,10 @@ button:disabled{background:#444}
 .card{background:#1e0f3d;border:1px solid #5e35b1;border-radius:16px;padding:16px;margin-top:14px}
 .card p{text-align:left;margin:5px 0}
 .badge{display:inline-block;background:#7c3aed;padding:3px 10px;border-radius:20px;font-size:13px}
+#nav{position:fixed;bottom:0;left:0;right:0;background:#1e0f3d;border-top:1px solid #5e35b1;display:flex;justify-content:center;z-index:10}
+#navInner{width:100%;max-width:420px;display:flex}
+#nav button{flex:1;background:none;border-radius:0;margin:0;padding:12px 2px;font-size:13px;color:#cfc4e8}
+#nav button.active{color:#b388ff}
 </style>
 </head>
 <body>
@@ -36,12 +40,15 @@ button:disabled{background:#444}
 </div>
 
 <div id="homeBox" class="hide">
-<div class="card">
-<h2 id="welcome"></h2>
-<p id="userInfo"></p>
-<p id="balance"></p>
+
+<div id="page-home" class="page">
+<div class="card"><h2 id="welcome"></h2><p id="balance"></p></div>
+<h3 style="margin-top:24px">🏆 Tournament</h3>
+<div id="tournaments"><p>লোড হচ্ছে...</p></div>
 </div>
 
+<div id="page-wallet" class="page hide">
+<div class="card"><h3>💰 আমার Balance</h3><p id="balance2"></p></div>
 <div class="card">
 <h3>💰 Add Money</h3>
 <p>নিচের নম্বরে <b>bKash</b> বা <b>Nagad</b>-এ টাকা পাঠাও:</p>
@@ -53,7 +60,6 @@ button:disabled{background:#444}
 <input id="payTrx" placeholder="TrxID, যেমন: ABC123XYZ">
 <button onclick="addMoney()">Add Money আবেদন পাঠাও</button>
 </div>
-
 <div class="card">
 <h3>🏧 Prize Withdraw</h3>
 <p>Prize Balance থেকে কমপক্ষে <b>৳300</b> তোলা যাবে।</p>
@@ -62,8 +68,9 @@ button:disabled{background:#444}
 <input id="wdNumber" type="tel" placeholder="যে নম্বরে টাকা নেবে">
 <button onclick="withdraw()">Withdraw আবেদন পাঠাও</button>
 </div>
+</div>
 
-<div id="adminBox" class="hide">
+<div id="page-admin" class="page hide">
 <div class="card"><h3>👑 Admin: Add Money আবেদন</h3><div id="requests"><p>লোড হচ্ছে...</p></div></div>
 <div class="card"><h3>👑 Admin: Withdraw আবেদন</h3><div id="wdRequests"><p>লোড হচ্ছে...</p></div></div>
 <div class="card"><h3>👑 Admin: Winner ঘোষণা</h3><div id="participants"><p>লোড হচ্ছে...</p></div></div>
@@ -79,12 +86,21 @@ button:disabled{background:#444}
 </div>
 </div>
 
-<h3 style="margin-top:24px">🏆 Tournament</h3>
-<div id="tournaments"><p>লোড হচ্ছে...</p></div>
+<div id="page-profile" class="page hide">
+<div class="card"><h3>👤 আমার Profile</h3><p id="userInfo"></p><p id="balance3"></p></div>
 <button onclick="logout()" class="gray">লগআউট</button>
+</div>
+
 </div>
 <p id="msg"></p>
 </div>
+
+<div id="nav" class="hide"><div id="navInner">
+<button id="nav-home" class="active" onclick="showPage('home')">🏠<br>Home</button>
+<button id="nav-wallet" onclick="showPage('wallet')">💰<br>Wallet</button>
+<button id="nav-admin" class="hide" onclick="showPage('admin')">👑<br>Admin</button>
+<button id="nav-profile" onclick="showPage('profile')">👤<br>Profile</button>
+</div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -106,6 +122,13 @@ const ADMIN_PHONE = "01570252265";
 const MIN_WITHDRAW = 300;
 let isSignup = false, currentUser = null, currentData = null;
 
+function showPage(page){
+  ['home','wallet','admin','profile'].forEach(p => {
+    document.getElementById('page-' + p).classList.toggle('hide', p !== page);
+    document.getElementById('nav-' + p).classList.toggle('active', p === page);
+  });
+  window.scrollTo(0,0);
+}
 function switchMode(){
   isSignup = !isSignup;
   document.getElementById('name').classList.toggle('hide', !isSignup);
@@ -114,7 +137,7 @@ function switchMode(){
   document.getElementById('switchBtn').innerText = isSignup ? 'আগেই অ্যাকাউন্ট আছে? লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন';
 }
 function emailFromPhone(phone){ return phone + "@tasnizee.app"; }
-function showMsg(t){ document.getElementById('msg').innerText = t; window.scrollTo(0, document.body.scrollHeight); }
+function showMsg(t){ document.getElementById('msg').innerText = t; }
 
 async function submitAuth(){
   const phone = document.getElementById('phone').value.trim();
@@ -146,11 +169,15 @@ auth.onAuthStateChanged(async user => {
   currentData = doc.data();
   document.getElementById('authBox').classList.add('hide');
   document.getElementById('homeBox').classList.remove('hide');
+  document.getElementById('nav').classList.remove('hide');
   document.getElementById('welcome').innerText = "স্বাগতম, " + currentData.name;
-  document.getElementById('userInfo').innerText = "Game UID: " + currentData.gameUid + (currentData.role === 'admin' ? " | 👑 Admin" : "");
-  document.getElementById('balance').innerText = "Deposit: ৳" + currentData.depositBalance + " | Prize: ৳" + currentData.prizeBalance;
+  document.getElementById('userInfo').innerText = "নাম: " + currentData.name + " | মোবাইল: " + currentData.phone + " | Game UID: " + currentData.gameUid + (currentData.role === 'admin' ? " | 👑 Admin" : "");
+  const bal = "Deposit: ৳" + currentData.depositBalance + " | Prize: ৳" + currentData.prizeBalance;
+  document.getElementById('balance').innerText = bal;
+  document.getElementById('balance2').innerText = bal;
+  document.getElementById('balance3').innerText = bal;
   if(currentData.role === 'admin'){
-    document.getElementById('adminBox').classList.remove('hide');
+    document.getElementById('nav-admin').classList.remove('hide');
     loadRequests(); loadWithdrawRequests(); loadParticipants();
   }
   loadTournaments();
