@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasnizee</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#120826;color:#fff;display:flex;justify-content:center}
+.box{width:100%;max-width:420px;padding:28px 20px}
+h1{text-align:center;color:#b388ff;font-size:42px;margin:30px 0 5px}
+p{text-align:center;color:#cfc4e8}
+input{width:100%;box-sizing:border-box;padding:15px;margin:8px 0;border:1px solid #5e35b1;border-radius:12px;background:#1e0f3d;color:#fff;font-size:16px}
+button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:17px;font-weight:bold}
+.link{text-align:center;color:#b388ff;margin-top:18px;cursor:pointer}
+#msg{text-align:center;color:#ffb74d;min-height:22px}
+.hide{display:none}
+.card{background:#1e0f3d;border:1px solid #5e35b1;border-radius:16px;padding:18px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>Tasnizee</h1>
+<p>টুর্নামেন্ট খেলো, প্রাইজ জেতো</p>
+
+<div id="authBox">
+<input id="name" class="hide" placeholder="তোমার নাম">
+<input id="phone" type="tel" placeholder="মোবাইল নম্বর">
+<input id="gameUid" class="hide" placeholder="Game UID">
+<input id="password" type="password" placeholder="পাসওয়ার্ড">
+<button id="mainBtn" onclick="submitAuth()">লগইন</button>
+<div class="link" id="switchBtn" onclick="switchMode()">অ্যাকাউন্ট তৈরি করুন</div>
+</div>
+
+<div id="homeBox" class="hide">
+<div class="card">
+<h2 id="welcome"></h2>
+<p id="userInfo"></p>
+<p id="balance"></p>
+</div>
+<button onclick="logout()">লগআউট</button>
+</div>
+
+<p id="msg"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAWfRquftvZsoIyu54xwvg7dBwXLs7-pbk",
+  authDomain: "gaming-ad74a.firebaseapp.com",
+  projectId: "gaming-ad74a",
+  storageBucket: "gaming-ad74a.firebasestorage.app",
+  messagingSenderId: "43514747940",
+  appId: "1:43514747940:web:5da57df000e23d5a928cb1",
+  measurementId: "G-T9K2P28M8L"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const ADMIN_PHONE = "01570252265";
+let isSignup = false;
+
+function switchMode(){
+  isSignup = !isSignup;
+  document.getElementById('name').classList.toggle('hide', !isSignup);
+  document.getElementById('gameUid').classList.toggle('hide', !isSignup);
+  document.getElementById('mainBtn').innerText = isSignup ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন';
+  document.getElementById('switchBtn').innerText = isSignup ? 'আগেই অ্যাকাউন্ট আছে? লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন';
+}
+function emailFromPhone(phone){ return phone + "@tasnizee.app"; }
+
+async function submitAuth(){
+  const phone = document.getElementById('phone').value.trim();
+  const password = document.getElementById('password').value;
+  const msg = document.getElementById('msg');
+  if(phone.length !== 11){ msg.innerText = "সঠিক ১১ সংখ্যার মোবাইল নম্বর দাও"; return; }
+  if(password.length < 6){ msg.innerText = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"; return; }
+  try{
+    if(isSignup){
+      const name = document.getElementById('name').value.trim();
+      const gameUid = document.getElementById('gameUid').value.trim();
+      if(!name || !gameUid){ msg.innerText = "নাম আর Game UID দাও"; return; }
+      const res = await auth.createUserWithEmailAndPassword(emailFromPhone(phone), password);
+      await db.collection('users').doc(res.user.uid).set({
+        name:name, phone:phone, gameUid:gameUid,
+        depositBalance:0, prizeBalance:0,
+        role: phone === ADMIN_PHONE ? 'admin' : 'user',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } else {
+      await auth.signInWithEmailAndPassword(emailFromPhone(phone), password);
+    }
+  }catch(e){ msg.innerText = "হয়নি: " + e.message; }
+}
+
+auth.onAuthStateChanged(async user => {
+  if(!user) return;
+  const doc = await db.collection('users').doc(user.uid).get();
+  if(!doc.exists) return;
+  const u = doc.data();
+  document.getElementById('authBox').classList.add('hide');
+  document.getElementById('homeBox').classList.remove('hide');
+  document.getElementById('welcome').innerText = "স্বাগতম, " + u.name;
+  document.getElementById('userInfo').innerText = "Game UID: " + u.gameUid + (u.role === 'admin' ? " | 👑 Admin" : "");
+  document.getElementById('balance').innerText = "Deposit: ৳" + u.depositBalance + " | Prize: ৳" + u.prizeBalance;
+});
+function logout(){ auth.signOut(); location.reload(); }
+</script>
+</body>
+</html>
